@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   goreleaser:
-    runs-on: ubuntu-22.04
+    runs-on: icewhale-linux-amd64
     env:
       GOPRIVATE: github.com/IceWhaleTech
     steps:
@@ -23,7 +23,7 @@ jobs:
             gcc-arm-linux-gnueabihf libc6-dev-armhf-cross \
             gcc-riscv64-linux-gnu libc6-dev-riscv64-cross
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -38,9 +38,10 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v5
         with:
           go-version: "1.20"
+          cache: false
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6
         with:
@@ -66,3 +67,11 @@ jobs:
             dist/linux-arm64-casaos-cli-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-CLI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-arm64-casaos-cli-${{ steps.get_version.outputs.VERSION }}.tar.gz
             dist/linux-arm-7-casaos-cli-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-CLI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-arm-7-casaos-cli-${{ steps.get_version.outputs.VERSION }}.tar.gz
             dist/linux-riscv64-casaos-cli-${{ steps.get_version.outputs.VERSION }}.tar.gz:/IceWhaleTech/CasaOS-CLI/releases/download/${{ steps.get_version.outputs.VERSION }}/linux-riscv64-casaos-cli-${{ steps.get_version.outputs.VERSION }}.tar.gz
+      - name: Report component release to ZimaOS E2E
+        if: ${{ vars.E2E_PLATFORM_URL != '' }}
+        uses: IceWhaleTech/github/actions/report-component-release@component-release-v1.0.1
+        with:
+          platform-url: ${{ vars.E2E_PLATFORM_URL }}
+          publish-token: ${{ secrets.E2E_OS_COMPONENT_TOKEN }}
+          package: casaos-cli
+          version: ${{ steps.get_version.outputs.VERSION }}
